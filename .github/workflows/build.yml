@@ -14,7 +14,7 @@ jobs:
   build:
     if: github.ref == 'refs/heads/main'
     runs-on: xcode-27
-    timeout-minutes: 180
+    timeout-minutes: 360
     defaults:
       run:
         shell: bash
@@ -43,7 +43,7 @@ jobs:
           fi
           df -h "$RUNNER_TEMP"
 
-      - name: Build unsigned device IPA
+      - name: Build unsigned device IPA in debug mode
         run: |
           python3 - <<'PY'
           import json
@@ -75,12 +75,12 @@ jobs:
           printf '%s\n' \
             'build --//Telegram:disableProvisioningProfiles' \
             'build --features=disable_legacy_signing' \
-            'build --jobs=2' >> build-system/GGXcode.bazelrc
+            'build --jobs=3' >> build-system/GGXcode.bazelrc
 
           python3 -u build-system/Make/Make.py build \
             --configurationPath build-system/ghostgram-configuration.json \
             --xcodeManagedCodesigning \
-            --configuration release_arm64 \
+            --configuration debug_arm64 \
             --buildNumber "$GITHUB_RUN_NUMBER"
 
           mkdir -p "$RUNNER_TEMP/ipa"
