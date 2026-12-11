@@ -57,6 +57,21 @@ jobs:
           PY
 
           GG_PATCHES_ONLY=1 bash build-system/GGBuild.sh
+          # The pinned rules_apple still requires profiles when packaging device bundles.
+          # Skip embedding them only when legacy signing is disabled for this CI build.
+          python3 - <<'PY_PATCH'
+          from pathlib import Path
+
+          path = Path("build-system/bazel-rules/rules_apple/apple/internal/ios_rules.bzl")
+          source = path.read_text()
+          guard = "if platform_prerequisites.platform.is_device"
+          original = guard + ":\n        processor_partials.append(\n            partials.provisioning_profile_partial("
+          replacement = original.replace(guard, guard + ' and "disable_legacy_signing" not in features', 1)
+          if source.count(original) != 6:
+              raise SystemExit("Unexpected rules_apple provisioning blocks. Review the unsigned IPA build.")
+          path.write_text(source.replace(original, replacement))
+          PY_PATCH
+
           printf '%s\n' \
             'build --//Telegram:disableProvisioningProfiles' \
             'build --features=disable_legacy_signing' \
